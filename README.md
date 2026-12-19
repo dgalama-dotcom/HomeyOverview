@@ -1,4 +1,4 @@
-# Homey Overview v2.1.0 - scheduled system report by email
+# Homey Overview v2.1.1 - scheduled system report by email
 
 A HomeyScript that builds an HTML overview of your Homey system: system
 info and uptime, update availability, apps (with channel and
@@ -184,6 +184,18 @@ HomeyScript app's own "settings" (which are really just your saved
 script code) are excluded from this check, since otherwise every edit
 to any script — including this one — would falsely trigger it.
 
+Since v2.1.1, this check also auto-detects apps that aren't really
+tracking user settings at all, but instead store continuously-changing
+data (logs, counters, live values) in the same place — a handful of
+apps do this (confirmed live: CountDown, MCP AI Bridge, HomeWizard,
+Watts Vision Community and Ziggo Next). Such an app is flagged normally
+the first time, but if it then keeps changing every single run, further
+changes are silently skipped until it has one quiet run again — you'll
+see a one-time "🔇 App settings check paused" notice the moment an app
+is recognized as one of these, so you always know which apps this
+applies to. See "Notes / known limitations" below for the one trade-off
+this introduces.
+
 The script also creates and maintains a second logic variable,
 `Overview_storage_diagnostic`, used only for the rare case where the
 Storage row in the System table shows "-" instead of an actual value.
@@ -349,7 +361,16 @@ documentation.
   doesn't track real per-setting timestamps at the platform level, so
   that's the most this script can offer. The HomeyScript app's own
   settings (really just your saved script code) are excluded from this
-  check.
+  check. Since v2.1.1, an app that keeps changing on every single run
+  (some apps store logs/counters in their settings, not just user
+  options — observed for CountDown, MCP AI Bridge, HomeWizard, Watts
+  Vision Community and Ziggo Next) is auto-detected and silenced after
+  being flagged once, with a one-time "🔇 App settings check paused"
+  notice when that happens. Trade-off: if such an app's settings
+  storage never has a quiet run again, a genuine setting change you
+  make yourself afterward won't be reported for that app either — the
+  check effectively treats it the same as an excluded app from that
+  point on.
 
 ## License / sharing
 
