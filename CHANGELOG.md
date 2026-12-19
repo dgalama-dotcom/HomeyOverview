@@ -14,6 +14,53 @@ All notable changes to the Homey Overview script are documented here.
   More work than the items above, so parking it here rather than in
   the concrete backlog for now.
 
+## v2.1.1
+
+### Fixed
+- **"⚙️ App settings changed" (v2.1.0) produced constant false positives
+  for several apps.** Found the same day v2.1.0 shipped: a single manual
+  settings edit in one app (Device Watchdog) triggered the finding for 6
+  apps, not 1. Investigated live rather than assumed — the other 5
+  (CountDown, MCP AI Bridge, HomeWizard, Watts Vision Community, Ziggo
+  Next) turned out to store continuously-changing internal data (live
+  countdown-timer values, usage/audit counters, poll logs, health
+  timestamps) in the very same settings object this script fingerprints,
+  not just user-configured options. The fingerprint approach itself was
+  working exactly as designed; it just can't tell a deliberate setting
+  change apart from an app quietly using its settings store as a log or
+  counter.
+  Fixed with a per-app "churn streak": an app is now reported as
+  "⚙️ App settings changed" only the first time its fingerprint differs
+  after a quiet run. If it then keeps changing on every subsequent run,
+  it's treated as a noisy app that isn't really tracking user settings,
+  and further changes are silently skipped — until it has one quiet run
+  again, which resets things so the next genuine change is reported
+  normally. The exact moment an app crosses into "known noisy" is
+  surfaced once as a new, separate finding, "🔇 App settings check
+  paused", so this never silently goes blind without you knowing which
+  apps it applies to. This is automatic and per-app, not a hardcoded
+  list like the existing HomeyScript exclusion — it adapts to any app,
+  now or in the future, that happens to log into its own settings store.
+  Known, accepted trade-off: for an app whose settings storage never
+  goes quiet at all (confirmed live for MCP AI Bridge and Watts Vision
+  Community, which log on every single run), a genuine setting change
+  you make yourself after that app is already "paused" won't be
+  reported — functionally the same blind spot a hardcoded exclude list
+  would have for that specific app. Accepted because reporting it every
+  run forever would make the check useless for everyone, and the
+  one-time "paused" notice at least tells you which apps this applies
+  to.
+  Verified with an 11-scenario unit test extended to 23 scenarios
+  covering the new streak logic (first change reported, second
+  consecutive change pauses instead of reporting, third+ stays silent,
+  a quiet run resets the streak, a fresh change after reset is reported
+  again, and the original v2.1.0 edge cases), then live-pushed and
+  tested with a real run: the Summary correctly showed only the 5 known-
+  noisy apps (not Device Watchdog, whose setting had genuinely settled),
+  and the saved snapshot's `appSettingsChurnStreak` confirmed streak `1`
+  for exactly those 5 apps and `0` for every other app, Device Watchdog
+  included.
+
 ## v2.1.0
 
 ### Added
