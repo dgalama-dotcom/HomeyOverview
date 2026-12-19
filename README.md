@@ -1,4 +1,4 @@
-# Homey Overview v2.0.0 - scheduled system report by email
+# Homey Overview v2.1.0 - scheduled system report by email
 
 A HomeyScript that builds an HTML overview of your Homey system: system
 info and uptime, update availability, apps (with channel and
@@ -21,12 +21,12 @@ the full email.
    fields (backup, storage, throttling, images, group devices) only
    populate on Homey Pro models from 2023 onward.
 2. The **HomeyScript** app installed (App Store, search "HomeyScript").
-3. An **email-sending app** installed on Homey that provides a flow
-   action card called `sendmail`; for example, the **"Email Sender" /
-   "Email versturen"** app from the App Store. Any app that offers a
-   generic "Send email" flow card with `mailto`, `subject`, and `body`
-   fields will work; if you use a different one, see "Using a
-   different email app" below.
+3. An **email-sending app** installed on Homey that provides an HTML
+   "send email" flow action card; the script is written for the
+   **"Email Sender" / "Email versturen"** app's `sendhtml` action card
+   specifically — install that app from the App Store. If you use a
+   different email app, see "Using a different email app" below for
+   how to point the script at its own action card instead.
 4. An email client isn't required on your end: the script sends the
    email itself, using the email-sending app on Homey. You just need
    an inbox that can render HTML email (Gmail, Outlook, etc.) to
@@ -172,6 +172,18 @@ version Y", which nothing in the script or its emails recorded before
 this version. If you don't have any such external tool, you can safely
 ignore this field entirely; it changes nothing about the report itself.
 
+Since v2.1.0, the snapshot also includes a fingerprint of each app's
+settings (`appSettingsFingerprints`, keyed by app ID). This powers a new
+Summary finding, "⚙️ App settings changed", which flags when an
+installed app's settings have changed since the previous scan. This is
+a deliberately coarse, once-a-day approximation: Homey itself doesn't
+track a real last-changed time for app settings, so this can only say a
+given app's settings changed *sometime* since the previous scan — not
+at what exact time, and not which specific setting changed. The
+HomeyScript app's own "settings" (which are really just your saved
+script code) are excluded from this check, since otherwise every edit
+to any script — including this one — would falsely trigger it.
+
 The script also creates and maintains a second logic variable,
 `Overview_storage_diagnostic`, used only for the rare case where the
 Storage row in the System table shows "-" instead of an actual value.
@@ -293,7 +305,7 @@ The script sends mail via this line near the bottom:
 
 ```js
 await Homey.flow.runFlowCardAction({
-  id: 'homey:app:email.sender:sendmail',
+  id: 'homey:app:email.sender:sendhtml',
   args: { mailto: addr, subject: 'Homey Overview — ' + dateStr, body: html }
 });
 ```
@@ -328,6 +340,16 @@ documentation.
   space saving there. No setting for this — it's automatic, and picks
   the column count per list based on both its length and how long its
   entries are.
+- The "⚙️ App settings changed" Summary finding (forum-requested, added
+  in v2.1.0) is a coarse, once-a-day approximation: the script
+  fingerprints every app's settings and flags when that fingerprint
+  differs from the previous day's scan. It can only say an app's
+  settings changed *sometime* since the previous scan, not at what
+  exact time, and not which specific setting changed — Homey itself
+  doesn't track real per-setting timestamps at the platform level, so
+  that's the most this script can offer. The HomeyScript app's own
+  settings (really just your saved script code) are excluded from this
+  check.
 
 ## License / sharing
 
