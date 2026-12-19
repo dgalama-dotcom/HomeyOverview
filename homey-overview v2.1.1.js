@@ -1,5 +1,5 @@
 // =====================================================================
-//  Homey Overview  —  v1.8.0
+//  Homey Overview  —  v2.1.1
 //  Builds a full system overview (apps, flows, devices, Z-Wave, Zigbee,
 //  logic variables, HomeyScript scripts, backup/storage/memory health,
 //  moods, alarms, and more) and emails it as HTML, with a "Summary &
@@ -2371,4 +2371,3 @@ if (sendWhatsAppSummary) {
 }
 
 return resultMsg;
-
