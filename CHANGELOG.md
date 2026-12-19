@@ -14,6 +14,50 @@ All notable changes to the Homey Overview script are documented here.
   More work than the items above, so parking it here rather than in
   the concrete backlog for now.
 
+## v2.1.0
+
+### Added
+- **New Summary finding: "⚙️ App settings changed."** Forum-requested:
+  a user asked whether the script could record when an app's setting
+  was last edited and changed, for troubleshooting ("when did you
+  (last) change a setting?"). Investigated first, rather than assumed:
+  Homey itself doesn't track a last-changed time for app settings at
+  the platform level — the API that reads an app's settings just
+  returns whatever that app itself stored, and only a handful of apps
+  (e.g. Better Logic Library, confirmed via a live check) happen to add
+  their own such field to their settings; most apps carry no timestamp
+  of any kind (confirmed on "Email versturen", whose stored SMTP
+  settings have nothing beyond the raw values). So a real, per-setting,
+  exact-time answer isn't achievable generically, and this feature is a
+  deliberately coarser approximation, agreed with the forum requester
+  before building it: since the script only runs once a day, the most
+  it can say is that an app's settings changed *sometime since the
+  previous scan* — not an exact time, and not which specific setting
+  changed.
+  Implementation: every installed app's settings are fingerprinted each
+  run (a simple, non-cryptographic, order-independent hash — not the
+  raw settings values themselves, since those can contain passwords or
+  tokens, e.g. "Email versturen"'s SMTP password) and the fingerprint
+  is saved into the daily snapshot, the same way everything else in the
+  Summary is diffed against the previous run. The HomeyScript app
+  itself (`com.athom.homeyscript`) is excluded from this check: its
+  "settings" are actually all of your saved script code and tags,
+  which would otherwise falsely fire "settings changed" on every edit
+  of any script — including this one — and is already tracked
+  separately via the existing HomeyScript scripts name diff. A newly
+  installed app isn't reported here either (already covered by "Apps
+  installed"); only apps present with a fingerprint in both the
+  previous and current scan are compared, so neither a freshly
+  installed nor a just-uninstalled app can ever show up as "settings
+  changed".
+  Verified with a dedicated unit test (fingerprint determinism
+  regardless of key order; a real value change producing a different
+  fingerprint; and the diff logic itself across first-run/no-previous-
+  snapshot, single-app-changed, multiple-apps-changed, newly-installed-
+  app, uninstalled-app and excluded-app scenarios) before shipping, and
+  confirmed live with a real test run against a real previous snapshot,
+  with no errors.
+
 ## v2.0.0
 
 ### Added
